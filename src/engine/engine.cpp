@@ -89,7 +89,7 @@ void Engine::renderObjects(RenderInfo* worldInfo){
     int viewLoc {glGetUniformLocation(shaderProg, "view")};
     int projecLoc {glGetUniformLocation(shaderProg, "projection")};
 
-    glPointSize(5.0f);
+    glPointSize(10.0f);
 
     while(!glfwWindowShouldClose(window)){
         glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
@@ -100,22 +100,32 @@ void Engine::renderObjects(RenderInfo* worldInfo){
         glUseProgram(shaderProg);
         glBindVertexArray(VAO);
 
+        const auto up {worldInfo->getUpperBounds()};
+        const auto lo {worldInfo->getLowerBounds()};
+        const glm::vec3 upper = glm::vec3(up.x, up.y, up.z);
+        const glm::vec3 lower = glm::vec3(lo.x, lo.y, lo.z);
+
         glm::mat4 view {glm::mat4(1.0f)};
         // view = glm::lookAt(glm::vec3(0.0f, 0.0f, 5.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-        Physics::Vector3D worldCenter {worldInfo->getUpperBounds() + worldInfo->getLowerBounds()};
-        glm::vec3 boxCenter {(worldCenter.x, worldCenter.y, worldCenter.z) * 0.5f};
-        Physics::Vector3D worldRange {worldInfo->getUpperBounds() - worldInfo->getLowerBounds()}; // check math here
-        glm::vec3 boxRadius {(worldRange.x, worldRange.y, worldRange.z) * 0.5f};
+        
+        glm::vec3 boxCenter {(upper + lower) * 0.5f};
+        glm::vec3 boxRadius {(upper - lower) * 0.5f};
         float boundRadius {glm::length(boxRadius)};
 
-        float dist {boundRadius / static_cast<float>(sin(glm::radians(45.0f)))};
+        const float fovY   = glm::radians(90.0f);
+        const float aspect = static_cast<float>(width) / static_cast<float>(height);
+
+        const float fovX = 2.0f * std::atan(std::tan(fovY * 0.5f) * aspect);
+        const float minFov = std::min(fovY, fovX);
+
+        float dist {boundRadius / std::sin(minFov * 0.5f)};
         dist *= 1.3f;
 
         glm::vec3 viewDir {glm::normalize(glm::vec3(0.5f, 1.0f, 0.5f))};
 
-        glm::vec3 eye {boxCenter - (viewDir * dist)};
+        glm::vec3 eye {boxCenter - (viewDir * dist)}; // check on this after rerunning code
 
-        view = glm::lookAt(eye, boxCenter, glm::vec3(0,1,0));
+        view = glm::lookAt(eye, boxCenter, glm::vec3(0.0f,1.0f,0.0f));
 
 
 
@@ -124,7 +134,9 @@ void Engine::renderObjects(RenderInfo* worldInfo){
 
 
         glm::mat4 projection {glm::mat4(1.0f)};
-        projection = glm::perspective(glm::radians(90.0f), static_cast<float>(width)/static_cast<float>(height), 0.1f, 1000.0f);
+        float nearPlane {0.1f};
+        float farPlane {dist + boundRadius * 2.0f};
+        projection = glm::perspective(glm::radians(90.0f), aspect, nearPlane, farPlane);
         // // trying ortho projection
         // projection = glm::ortho(0.0f, static_cast<float>(width), 0.0f, static_cast<float>(height), 0.1f, 1000.0f);
 
@@ -143,9 +155,6 @@ void Engine::renderObjects(RenderInfo* worldInfo){
         }
         worldInfo->update();
         
-
-        glfwSwapBuffers(window);
-        glfwPollEvents();
     }
 
 }
@@ -163,7 +172,7 @@ std::string loadShader(const char* filepath){
     return shaderStream.str();
 }
 
-void framebuffer_size_callback(GLFWwindow* window, int height, int width){
+void framebuffer_size_callback(GLFWwindow* window, int width, int height){
     glViewport(0,0,width,height);
 }
 
