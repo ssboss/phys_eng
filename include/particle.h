@@ -7,7 +7,7 @@
 namespace Physics{
     class Particle{
         public:
-            Particle(Vector3D present_pos, Vector3D force, float mass, float radius);
+            Particle(Vector3D present_pos, Vector3D previous_pos, Vector3D force, float mass, float radius);
             ~Particle();
             Vector3D getCurrPos(); // getters for seeing values 
             Vector3D getPrevPos();

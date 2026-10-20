@@ -4,11 +4,12 @@ namespace Physics{
         if (constAccel)
                 return;
 
-        Vector3D netForce {0.0f,0.0f,0.0f};
+        Vector3D net_force {0.0f,0.0f,0.0f};
+        Vector3D orig_force {obj->getForce()};
 
         for(unsigned int i {0}; i < (int)forces.size(); ++i){
-            netForce += forces[i];
+            net_force += forces[i];
         }
-        obj->modForce(netForce + obj->getForce());
+        obj->modForce(net_force + orig_force);
     }
 }
